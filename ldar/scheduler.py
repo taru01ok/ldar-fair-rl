@@ -14,7 +14,7 @@ def make_schedule(scores, env, rng=None, epsilon=0.0, min_score=None):
     due = env.required_mask()
     due_idx = np.where(due)[0]
     if len(due_idx) > k:  # infeasible week: most overdue first (counted as violations)
-        due_idx = due_idx[np.argsort(-env.age[due_idx])][:k]
+        due_idx = due_idx[np.argsort(-env.age[due_idx], kind="stable")][:k]
     action[due_idx] = True
 
     # Earliest-deadline-first lookahead: if more sites come due in the next
@@ -28,7 +28,7 @@ def make_schedule(scores, env, rng=None, epsilon=0.0, min_score=None):
         excess = len(pending) - k * h
         if excess > 0:
             slack = env.field.interval[pending] - env.age[pending]
-            action[pending[np.argsort(slack)][:min(excess, free)]] = True
+            action[pending[np.argsort(slack, kind="stable")][:min(excess, free)]] = True
 
     free = k - action.sum()
     cand = np.where(~action)[0]
@@ -41,6 +41,6 @@ def make_schedule(scores, env, rng=None, epsilon=0.0, min_score=None):
     if rng is not None and epsilon > 0 and rng.random() < epsilon:
         pick = rng.choice(cand, size=min(free, len(cand)), replace=False)
     else:
-        pick = cand[np.argsort(-s)][:free]
+        pick = cand[np.argsort(-s, kind="stable")][:free]
     action[pick] = True
     return action

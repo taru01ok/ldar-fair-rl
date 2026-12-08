@@ -35,7 +35,7 @@ All randomness is seeded. Three separate sets of leak scenarios are used:
 | Use | Seeds |
 |---|---|
 | Training | 0 to 1499 (Q-learning), 0 to 299 (DQN agents) |
-| Validation (DQN checkpoint selection only) | 900 to 909 |
+| Validation (DQN checkpoint selection only) | 900 to 919 |
 | Test (every number reported below) | 1000 to 1029 |
 
 ## Repository layout
@@ -94,8 +94,8 @@ Q(s, inspect) - Q(s, wait) fill the capacity left after required inspections.
 * **DQN.** Double DQN with experience replay (200k transitions) and a target network, MLP 9-64-64-2,
   reading all nine continuous site features. Leak sizes are heavy-tailed, so one site-week's cost is
   clipped at $2,000 inside the learning target (reward clipping, as in Mnih et al., 2015). DQN is unstable
-  under these noisy rewards, so every 25 episodes in the second half of training the policy is scored on
-  10 validation scenarios and the best checkpoint is kept. Test scenarios are never used for this.
+  under these noisy rewards, so every 25 episodes in the last 60% of training the policy is scored on
+  20 validation scenarios and the best checkpoint is kept. Test scenarios are never used for this.
 * **Fair DQN (mean).** The same DQN plus a constrained MDP (Altman, 1999): mean leak duration in either
   group may exceed the other group's by at most 3 days. A Lagrange multiplier for this constraint is
   learned by dual ascent and adds a penalty per leak-day in the group that is falling behind.
@@ -120,10 +120,10 @@ program at all, pooled over scenarios with a bootstrap CI):
 
 | policy          | Methane (t/yr)   | $ per t mitigated   | Violations   | Leak days A   | Leak days B   | Gap B-A    |
 |:----------------|:-----------------|:--------------------|:-------------|:--------------|:--------------|:-----------|
-| Fixed schedule  | 304.7 ± 45.7     | 139 ± 19            | 0.0 ± 0.0    | 54.1 ± 1.9    | 84.7 ± 5.3    | 30.5 ± 5.4 |
+| Fixed schedule  | 301.9 ± 45.7     | 138 ± 19            | 0.0 ± 0.0    | 54.3 ± 1.6    | 85.1 ± 5.1    | 30.8 ± 5.1 |
 | Random          | 375.0 ± 105.5    | 148 ± 21            | 0.0 ± 0.0    | 57.0 ± 1.9    | 85.3 ± 3.9    | 28.2 ± 3.8 |
 | Greedy risk     | 291.8 ± 45.1     | 129 ± 18            | 0.0 ± 0.0    | 56.6 ± 1.8    | 105.5 ± 5.4   | 48.9 ± 5.5 |
-| Q-learning      | 325.1 ± 69.4     | 136 ± 19            | 0.0 ± 0.0    | 52.5 ± 1.7    | 102.6 ± 5.0   | 50.1 ± 4.7 |
+| Q-learning      | 300.1 ± 49.0     | 133 ± 19            | 0.0 ± 0.0    | 52.8 ± 2.1    | 99.5 ± 5.2    | 46.7 ± 4.8 |
 | DQN             | 275.3 ± 38.7     | 130 ± 18            | 0.0 ± 0.0    | 47.9 ± 1.6    | 99.0 ± 5.5    | 51.2 ± 5.7 |
 | Fair DQN        | 326.8 ± 52.3     | 153 ± 21            | 0.0 ± 0.0    | 61.8 ± 1.8    | 65.7 ± 3.3    | 3.9 ± 3.5  |
 | Fair DQN (tail) | 332.0 ± 45.8     | 154 ± 22            | 0.0 ± 0.0    | 62.8 ± 1.7    | 66.3 ± 3.3    | 3.5 ± 4.1  |
@@ -132,30 +132,30 @@ program at all, pooled over scenarios with a bootstrap CI):
 
 | policy          |   mean_change_t |   ci_t |   median_change_pct |   scenarios_better |   scenarios |
 |:----------------|----------------:|-------:|--------------------:|-------------------:|------------:|
-| DQN             |           -29.4 |   17.3 |                -8.2 |                 22 |          30 |
-| Fair DQN        |            22.1 |   20.1 |                 5.7 |                 12 |          30 |
-| Fair DQN (tail) |            27.3 |   22.1 |                 9.5 |                  7 |          30 |
-| Greedy risk     |           -12.9 |   18.5 |                -2.5 |                 21 |          30 |
-| Q-learning      |            20.4 |   39.5 |                 6.3 |                 12 |          30 |
-| Random          |            70.3 |   74.5 |                15   |                  9 |          30 |
+| DQN             |           -26.6 |   18.3 |                -8.2 |                 21 |          30 |
+| Fair DQN        |            24.9 |   21.5 |                 7.2 |                 10 |          30 |
+| Fair DQN (tail) |            30.1 |   23.1 |                10.6 |                  6 |          30 |
+| Greedy risk     |           -10.1 |   19.6 |                -2.7 |                 20 |          30 |
+| Q-learning      |            -1.8 |   27.7 |                 4.1 |                 13 |          30 |
+| Random          |            73.1 |   74.9 |                14.5 |                 10 |          30 |
 
 **Findings**
 
-* **DQN beats today's calendar.** It emits 29 ± 17 t less methane a year than the fixed schedule with the
-  same crew (about 10%, better in 22 of 30 scenarios), at the lowest cost per tonne of the learned agents
-  ($130 vs $139), with zero compliance violations. Greedy risk ranking does not reach significance
-  (-13 ± 18 t), so learning to look ahead is what pays off.
+* **DQN beats today's calendar.** It emits 27 ± 18 t less methane a year than the fixed schedule with the
+  same crew (about 9%, better in 21 of 30 scenarios), at a lower cost per tonne mitigated
+  ($130 vs $138), with zero compliance violations. Greedy risk ranking does not reach significance
+  (-10 ± 20 t), so learning to look ahead is what pays off.
 * **But it is unfair.** DQN, greedy and Q-learning all learn to skip the remote group B sites: their leaks
   stay open about 50 days longer than group A's, versus 31 days longer under the fixed schedule.
 * **Fair DQN closes the gap, at a real cost.** The mean-gap agent cuts the gap to 4 days and the tail agent
   cuts the 90th-percentile gap from 128 days (DQN) to 15. Both also serve sites near homes best (50 days
-  on average, versus 62 for DQN). The price is methane: about 22 to 27 t a year more than the fixed
+  on average, versus 62 for DQN). The price is methane: about 25 to 30 t a year more than the fixed
   schedule and about 50 t more than DQN, because inspections move from large group A leaks to small group B
   leaks. The proposal hoped fairness would cost "a little"; on realistic heavy-tailed leaks it costs more.
 * **The trade-off is tunable.** Training fair agents with an allowed gap of 0, 3, 6, 10 and 20 days traces
   the curve from 365 t at no gap to 283 t at a 22-day gap (`figures/fairness_tradeoff.png`), so an
   operator or regulator can pick the point they want.
-* **Tabular Q-learning** does not beat the fixed schedule in this run (+20 ± 40 t). Its 336-state
+* **Tabular Q-learning** does not beat the fixed schedule in this run (-2 ± 28 t). Its 336-state
   aggregation throws away travel time and leak size, which is why the project moves to a DQN.
 * **Even the fixed schedule is unequal.** Group B's leaks are smaller, so OGI misses them more often, and
   they stay open 31 days longer even on a neutral calendar. Disparity is built into the detection physics,
@@ -165,10 +165,10 @@ program at all, pooled over scenarios with a bootstrap CI):
 
 | policy          | 90th pct A   | 90th pct B   | 90th pct gap   | Max A    | Max B    |
 |:----------------|:-------------|:-------------|:---------------|:---------|:---------|
-| Fixed schedule  | 110.9 ± 7.9  | 193.9 ± 17.0 | 82.9 ± 19.4    | 312 ± 21 | 327 ± 14 |
+| Fixed schedule  | 113.5 ± 6.8  | 192.4 ± 14.1 | 78.9 ± 16.1    | 305 ± 18 | 321 ± 16 |
 | Random          | 113.7 ± 6.0  | 187.7 ± 13.9 | 73.9 ± 13.4    | 298 ± 20 | 325 ± 15 |
 | Greedy risk     | 125.4 ± 8.0  | 230.9 ± 17.5 | 105.4 ± 17.1   | 320 ± 13 | 350 ± 8  |
-| Q-learning      | 105.8 ± 5.7  | 225.4 ± 15.3 | 119.6 ± 16.6   | 300 ± 22 | 342 ± 12 |
+| Q-learning      | 107.0 ± 7.5  | 218.9 ± 14.6 | 111.8 ± 15.3   | 288 ± 19 | 333 ± 16 |
 | DQN             | 93.9 ± 4.8   | 221.4 ± 17.4 | 127.5 ± 18.1   | 278 ± 20 | 344 ± 15 |
 | Fair DQN        | 128.4 ± 6.0  | 145.4 ± 13.4 | 17.0 ± 14.7    | 331 ± 14 | 293 ± 22 |
 | Fair DQN (tail) | 132.0 ± 7.3  | 147.4 ± 12.2 | 15.4 ± 14.3    | 324 ± 16 | 300 ± 21 |
@@ -180,10 +180,10 @@ they stop on their own, so the 90th percentile is the more informative tail meas
 
 | policy          | Mean, near homes   | Mean, other sites   | Gap near-other   | 90th pct near   | 90th pct other   |
 |:----------------|:-------------------|:--------------------|:-----------------|:----------------|:-----------------|
-| Fixed schedule  | 54.4 ± 3.2         | 68.5 ± 3.1          | -14.1 ± 4.7      | 121.5 ± 15.1    | 147.6 ± 12.4     |
+| Fixed schedule  | 53.4 ± 2.5         | 69.8 ± 2.4          | -16.4 ± 3.2      | 115.5 ± 10.7    | 155.4 ± 10.2     |
 | Random          | 56.7 ± 3.0         | 70.9 ± 2.3          | -14.2 ± 3.5      | 125.5 ± 12.5    | 149.7 ± 9.2      |
 | Greedy risk     | 64.6 ± 3.8         | 74.2 ± 2.6          | -9.6 ± 4.7       | 153.3 ± 15.5    | 171.9 ± 10.2     |
-| Q-learning      | 63.5 ± 3.6         | 68.6 ± 2.3          | -5.1 ± 3.8       | 148.0 ± 14.5    | 142.5 ± 8.7      |
+| Q-learning      | 61.8 ± 4.0         | 68.2 ± 2.3          | -6.5 ± 3.7       | 144.5 ± 16.9    | 146.8 ± 10.1     |
 | DQN             | 62.3 ± 3.9         | 61.9 ± 2.4          | 0.4 ± 4.3        | 137.4 ± 16.5    | 136.5 ± 9.5      |
 | Fair DQN        | 50.2 ± 2.5         | 72.3 ± 2.4          | -22.2 ± 3.3      | 106.3 ± 11.8    | 154.4 ± 8.2      |
 | Fair DQN (tail) | 50.0 ± 2.2         | 73.8 ± 1.9          | -23.7 ± 3.2      | 101.2 ± 8.4     | 158.5 ± 8.3      |
@@ -210,7 +210,7 @@ they stop on their own, so the 90th percentile is the more informative tail meas
   with varying capacity as part of the state.
 * **Training is sensitive.** Heavy-tailed leaks make rewards noisy. Reward clipping and validation-based
   checkpoint selection help, but results shift between training runs: in an earlier run on this simulator
-  DQN saved 54 t rather than 29 t. Training several seeds per agent and reporting the spread would be the
+  DQN saved 54 t rather than 27 t. Training several seeds per agent and reporting the spread would be the
   next step.
 * **Simulator fidelity.** Leak rates, sizes, detection and repair follow LDAR-Sim's defaults and example
   case, and deadlines follow Colorado Regulation 7, but facility locations are synthetic, community groups
