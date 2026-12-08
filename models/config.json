@@ -1,0 +1,13 @@
+{
+  "tabular_episodes": 1500,
+  "dqn_episodes": 300,
+  "reward_clip": 2.0,
+  "fair_eps_days": 3.0,
+  "tail_eps_days": 10.0,
+  "sweep_eps_days": [
+    0.0,
+    6.0,
+    10.0,
+    20.0
+  ]
+}
